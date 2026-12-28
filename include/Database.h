@@ -1,0 +1,54 @@
+
+#ifndef DATABASE_H
+#define DATABASE_H
+
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std;
+
+enum class State
+{
+    EMPTY,
+    OCCUPIED,
+    DELETED
+};
+
+struct Entry
+{
+    string key;
+    string value;
+    State state = State::EMPTY;
+};
+
+class Database
+{
+    // Internal Storage
+    vector<Entry> table;
+
+    // Number of records
+    int entryCount;
+
+    // Maximum load factor
+    const double MAX_LOAD_FACTOR = 0.7;
+
+    // Internal functions
+    int hashFunction(const string &key, int capacity);
+
+    void insertIntoTable(vector<Entry> &target, const string &key, const string &value);
+
+    void resizeTable();
+
+public:
+    // constructor
+    Database();
+
+    // Database command
+    void set(const string &key, const string &value);
+    void get(const string &key);
+    void del(const string &key);
+    void display();
+};
+
+#endif
