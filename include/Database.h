@@ -19,7 +19,7 @@ struct Entry
 {
     string key;
     string value;
-    State state = State::EMPTY;
+    State state = State::EMPTY; //here it's initialized to empty default
 };
 
 class Database
@@ -33,7 +33,7 @@ class Database
     // Maximum load factor
     const double MAX_LOAD_FACTOR = 0.7;
 
-    // Internal functions
+    // Internal functions //methods
     int hashFunction(const string &key, int capacity);
 
     void insertIntoTable(vector<Entry> &target, const string &key, const string &value);

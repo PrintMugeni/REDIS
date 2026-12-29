@@ -85,7 +85,7 @@ void Database::set(const string &key, const string &value)
         }
     }
     // check load factor before inserting
-    double loadFactor = static_cast<double>(entryCount + 1) / table.size();
+    double loadFactor = static_cast<double>(entryCount) / table.size();
 
     if (loadFactor > MAX_LOAD_FACTOR)
     {
@@ -177,9 +177,7 @@ void Database::display()
 
         if (table[i].state == State::OCCUPIED)
         {
-            cout << table[i].key
-                 << " -> "
-                 << table[i].value;
+            cout << table[i].key << " -> " << table[i].value;
         }
         else if (table[i].state == State::DELETED)
         {
