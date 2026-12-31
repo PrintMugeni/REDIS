@@ -36,12 +36,8 @@ int main()
             continue;
         }
         // convert command to uppercase
-        transform(command.begin(), command.end(),
-                  command.begin(),
-                  [](unsigned char c)
-                  {
-                      return toupper(c);
-                  });
+        transform(command.begin(), command.end(), command.begin(), [](unsigned char c)
+                  { return toupper(c); });
 
         if (command == "SET")
         {
@@ -117,7 +113,7 @@ int main()
             cout << "EXIT          - Close database\n";
         }
         // EXIST Command
-        else if (command == "EXIST")
+        else if (command == "EXIST" || command == "exist")
         {
             cout << "Goodbye!" << endl;
             break;

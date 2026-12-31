@@ -1,11 +1,11 @@
 #include "Database.h"
 
-// constructor
-
+// constructor when an object is created it ha sthe following as initials
 Database::Database()
 {
     table.resize(10);
     entryCount = 0;
+    loadFromfile();
 }
 
 // hash function this calculates the bucket where we should store the key
@@ -17,6 +17,62 @@ int Database::hashFunction(const string &key, int capacity)
         hash += character;
     }
     return hash % capacity;
+}
+
+void Database::saveTofile()
+{
+    ofstream file("myredis.db");
+    if (!file.is_open())
+    {
+        cerr << "Failed to save to database" << endl;
+        return;
+    }
+
+    // we are going loop through all entries to find occupied ones
+    for (const Entry &entry : table)
+    {
+        if (entry.state == State::OCCUPIED)
+        {
+            file << quoted(entry.key) << " " << quoted(entry.value) << endl;
+        }
+    }
+    file.close();
+}
+void Database::loadFromfile()
+{
+    ifstream file("myredis.db");
+    if (!file.is_open())
+    {
+        cerr << "Failed to load file" << endl;
+        return;
+    }
+
+    string key;
+    string value;
+
+    // loop through all content
+
+    while (file >> quoted(key) >> quoted(value))
+    {
+        insertIntoTable(table, key, value);
+        entryCount++;
+    }
+    file.close();
+
+    cout << "Successfully restored" << endl;
+}
+
+void Database::appendTOAOF(const string &command)
+{
+    ofstream file("myredis.aof", ios::app);
+    if (!file.is_open())
+    {
+        cerr << "Failed to load file" << endl;
+        return;
+    }
+
+    file << command << endl;
+    file.close();
 }
 
 // insert in to the table - it handles inserting an entry into a specified table. used wen rehashing and line probin
@@ -81,6 +137,7 @@ void Database::set(const string &key, const string &value)
         {
             table[position].value = value;
             cout << "Updated: " << key << endl;
+            saveTofile();
             return;
         }
     }
@@ -113,6 +170,10 @@ void Database::set(const string &key, const string &value)
     }
     entryCount++;
     cout << "Stored: " << key << endl;
+    ostringstream command;
+    command << "SET" << quoted(key) << " " << quoted(value) << endl;
+    appendTOAOF(command.str());
+    saveTofile();
 }
 
 // GET FXN search for a key, skips tombstone and returns it's value
@@ -162,6 +223,12 @@ void Database::del(const string &key)
 
             entryCount--;
             cout << "Deleted: " << key << endl;
+            saveTofile();
+
+            ostringstream command;
+            command << "DEL " << quoted(key);
+            appendTOAOF(command.str());
+
             return;
         }
     }

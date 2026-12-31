@@ -5,6 +5,9 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
 
 using namespace std;
 
@@ -19,11 +22,12 @@ struct Entry
 {
     string key;
     string value;
-    State state = State::EMPTY; //here it's initialized to empty default
+    State state = State::EMPTY; // here it's initialized to empty default
 };
 
 class Database
 {
+private:
     // Internal Storage
     vector<Entry> table;
 
@@ -39,6 +43,10 @@ class Database
     void insertIntoTable(vector<Entry> &target, const string &key, const string &value);
 
     void resizeTable();
+
+    void saveTofile();
+    void loadFromfile();
+    void appendTOAOF(const string &command);
 
 public:
     // constructor
