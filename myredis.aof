@@ -1,0 +1,17 @@
+SET "name" "javis"
+SET "age" "21"
+SET "country" "kenya"
+SET "course" "AI and robotics"
+SET "language" "c++"
+SET "region" "northern"
+SET "timer" "seconds"
+DEL "timer"
+SET "age" "25"
+DEL "age"
+SET "age" "34"
+SET "university" "isbat"
+
+SET "country" "rwanda"
+
+DEL "country"
+

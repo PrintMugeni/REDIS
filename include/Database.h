@@ -34,6 +34,8 @@ private:
     // Number of records
     int entryCount;
 
+    bool isReplaying = false;
+
     // Maximum load factor
     const double MAX_LOAD_FACTOR = 0.7;
 
@@ -47,6 +49,7 @@ private:
     void saveTofile();
     void loadFromfile();
     void appendTOAOF(const string &command);
+    void loadAOF();
 
 public:
     // constructor
@@ -57,6 +60,7 @@ public:
     void get(const string &key);
     void del(const string &key);
     void display();
+    void rewriteAOF();
 };
 
 #endif

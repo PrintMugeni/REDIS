@@ -5,7 +5,7 @@ Database::Database()
 {
     table.resize(10);
     entryCount = 0;
-    loadFromfile();
+    loadAOF();
 }
 
 // hash function this calculates the bucket where we should store the key
@@ -67,12 +67,110 @@ void Database::appendTOAOF(const string &command)
     ofstream file("myredis.aof", ios::app);
     if (!file.is_open())
     {
-        cerr << "Failed to load file" << endl;
+        cerr << "Error: Could not open AOF file!" << endl;
         return;
     }
 
-    file << command << endl;
+    file << command << "\n";
+    file.flush();
+
+    // checking if file is still good after flush member()
+
+    if (!file.good())
+    {
+        cerr << "Error failed to load AOF command";
+        return;
+    }
+
     file.close();
+}
+
+void Database::loadAOF()
+{
+    ifstream file("myredis.aof");
+
+    if (!file.is_open())
+    {
+        cout << "No AOF file found. Starting empty database." << endl;
+        return;
+    }
+
+    isReplaying = true;
+
+    string command;
+    string key;
+    string value;
+
+    while (file >> command)
+    {
+        if (command == "SET")
+        {
+            if (file >> quoted(key) >> quoted(value))
+            {
+                set(key, value);
+            }
+            else
+            {
+                cerr << "AOF WARNING: Incomplete SET command encountered. "
+                     << "Recovery stopped." << endl;
+                break;
+            }
+        }
+        else if (command == "DEL")
+        {
+            if (file >> quoted(key))
+            {
+                del(key);
+            }
+            else
+            {
+                cerr << "AOF WARNING: Incomplete DEL command encountered. "
+                     << "Recovery stopped." << endl;
+                break;
+            }
+        }
+        else
+        {
+            cout << "Warning: Unknown command in AOF: "
+                 << command << endl;
+            break;
+        }
+    }
+
+    file.close();
+
+    isReplaying = false;
+
+    cout << "AOF recovery completed!" << endl;
+}
+
+void Database::rewriteAOF()
+{
+    ofstream file("myredis.aof.new");
+    if (!file.is_open())
+    {
+        cerr << "Error: Could not create rewritten AOF file! " << endl;
+        return;
+    }
+
+    // we shall only check for only occupied entries
+
+    for (const Entry &entry : table)
+    {
+        if (entry.state == State::OCCUPIED)
+        {
+            file << "SET " << quoted(entry.key) << " " << quoted(entry.value) << "\n";
+        }
+    }
+
+    file.close();
+    if (!file.good())
+    {
+        cerr << "Error: Failed to write rewritten AOF file!" << endl;
+        return;
+    }
+
+    cout << "AOF rewrite completed. Check myredis.aof.new" << endl;
 }
 
 // insert in to the table - it handles inserting an entry into a specified table. used wen rehashing and line probin
@@ -137,7 +235,13 @@ void Database::set(const string &key, const string &value)
         {
             table[position].value = value;
             cout << "Updated: " << key << endl;
-            saveTofile();
+
+            if (!isReplaying)
+            {
+                ostringstream command;
+                command << "SET " << quoted(key) << " " << quoted(value) << endl;
+                appendTOAOF(command.str());
+            }
             return;
         }
     }
@@ -170,10 +274,13 @@ void Database::set(const string &key, const string &value)
     }
     entryCount++;
     cout << "Stored: " << key << endl;
-    ostringstream command;
-    command << "SET" << quoted(key) << " " << quoted(value) << endl;
-    appendTOAOF(command.str());
-    saveTofile();
+
+    if (!isReplaying)
+    {
+        ostringstream command;
+        command << "SET " << quoted(key) << " " << quoted(value) << endl;
+        appendTOAOF(command.str());
+    }
 }
 
 // GET FXN search for a key, skips tombstone and returns it's value
@@ -223,12 +330,13 @@ void Database::del(const string &key)
 
             entryCount--;
             cout << "Deleted: " << key << endl;
-            saveTofile();
 
-            ostringstream command;
-            command << "DEL " << quoted(key);
-            appendTOAOF(command.str());
-
+            if (!isReplaying)
+            {
+                ostringstream command;
+                command << "DEL " << quoted(key) << endl;
+                appendTOAOF(command.str());
+            }
             return;
         }
     }

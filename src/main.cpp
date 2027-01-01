@@ -118,6 +118,10 @@ int main()
             cout << "Goodbye!" << endl;
             break;
         }
+        else if (command == "REWRITE")
+        {
+            myDatabase.rewriteAOF();
+        }
         else
         {
             // unknow command
